@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  AGENTE
+  VIEWER
+}
+
+enum LeadStatus {
+  NOVO
+  EM_CONTACTO
+  CONVERTIDO
+  PERDIDO
+}
+
+model User {
+  id        String   @id @default(cuid())
+  nome      String
+  email     String   @unique
+  senhaHash String
+  role      Role     @default(VIEWER)
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+
+  resets    PasswordReset[]
+
+  // Processos atribuídos a este utilizador e registos que ele criou.
+  processosAtribuidos Processo[] @relation("ProcessoResponsavel")
+  processosCriados    Processo[] @relation("ProcessoCriador")
+  clientesCriados     Client[]   @relation("ClienteCriador")
+}
+
+// Pedidos de recuperação de senha. Guarda só o hash do token (uso único, expira).
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiraEm  DateTime
+  usadoEm   DateTime?
+  criadoEm  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Contacto {
+  id       String     @id @default(cuid())
+  nome     String
+  email    String?
+  telefone String?
+  destino  String?
+  mensagem String     @default("")
+  status   LeadStatus @default(NOVO)
+  notas    String?
+  criadoEm DateTime   @default(now())
+
+  // Preenchido quando a lead é convertida em cliente (CRM).
+  clienteId String?
+  cliente   Client? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+
+  @@index([criadoEm])
+  @@index([clienteId])
+}
+
+// ---------- CRM: clientes, processos e faturas ----------
+
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  company   String?
+  taxId     String?
+  address   String?
+  notes     String?
+
+  createdById String?
+  createdBy   User?   @relation("ClienteCriador", fields: [createdById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  processos Processo[]
+  contactos Contacto[]
+
+  @@index([name])
+  @@index([email])
+  @@index([phone])
+}
+
+enum Servico {
+  VENDA
+  ENCOMENDA
+  FORNECIMENTO
+  SERVICO
+  OUTRO
+}
+
+enum ProcessoStatus {
+  ABERTO
+  EM_CURSO
+  AGUARDA_CLIENTE
+  CONCLUIDO
+  CANCELADO
+}
+
+enum Priority {
+  BAIXA
+  MEDIA
+  ALTA
+  URGENTE
+}
+
+// Um processo é um trabalho feito para um cliente: uma venda, uma encomenda, um serviço…
+model Processo {
+  id          String         @id @default(cuid())
+  title       String
+  description String?
+  service     Servico        @default(OUTRO)
+  status      ProcessoStatus @default(ABERTO)
+  priority    Priority       @default(MEDIA)
+  value       Decimal        @db.Decimal(14, 2)
+  startDate   DateTime?
+  dueDate     DateTime?
+  completedAt DateTime?
+
+  // Local de entrega ou de execução do serviço
+  location String?
+
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  // Responsável pelo processo (atribuído por um administrador) e quem o registou.
+  assigneeId  String?
+  assignee    User?     @relation("ProcessoResponsavel", fields: [assigneeId], references: [id], onDelete: SetNull)
+  assignedAt  DateTime?
+  createdById String?
+  createdBy   User?     @relation("ProcessoCriador", fields: [createdById], references: [id], onDelete: SetNull)
+
+  invoices Invoice[]
+
+  @@index([clientId])
+  @@index([assigneeId])
+  @@index([status])
+}
+
+enum InvoiceStatus {
+  PENDENTE
+  PAGA
+  VENCIDA
+  CANCELADA
+}
+
+// Contador sequencial das faturas. O número nunca é reutilizado, mesmo que
+// uma fatura seja eliminada (a numeração não deve ter números repetidos).
+model InvoiceCounter {
+  id         Int @id
+  lastNumber Int @default(0)
+}
+
+// Faturas ficam presas a um Processo; o cliente é sempre acessível via
+// invoice.processo.client — uma única fonte de verdade para a página Financeiro.
+model Invoice {
+  id            String        @id @default(cuid())
+  number        String        @unique
+  amount        Decimal       @db.Decimal(14, 2)
+  status        InvoiceStatus @default(PENDENTE)
+  issueDate     DateTime      @default(now())
+  dueDate       DateTime
+  paidAt        DateTime?
+  paymentMethod String?
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  // Controlo de parcelas: recalculado automaticamente (lib/invoice-balance-server.ts)
+  // sempre que uma fatura do processo é criada, editada, cancelada ou eliminada.
+  installment        Int? // 1.ª, 2.ª, 3.ª fatura do processo
+  totalProcesso      Decimal? @db.Decimal(14, 2) // valor total do processo
+  previouslyInvoiced Decimal? @db.Decimal(14, 2) // faturado antes desta fatura
+  remaining          Decimal? @db.Decimal(14, 2) // valor em falta depois desta fatura
+  fechaProcesso      Boolean  @default(false) // "não falta mais nada", marcado manualmente
+
+  processoId String
+  processo   Processo @relation(fields: [processoId], references: [id], onDelete: Cascade)
+
+  @@index([processoId])
+  @@index([status])
+  @@index([dueDate])
+}

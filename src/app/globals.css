@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --primary: 214 80% 45%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 196 75% 51%;
+    --accent-foreground: 216 96% 12%;
+    --muted: 222 47% 96%;
+    --muted-foreground: 220 14% 40%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 30% 90%;
+    --input: 220 30% 88%;
+    --ring: 214 80% 45%;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
+  }
+
+  :focus-visible {
+    outline: 2px solid #1fb0e0;
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: #1fb0e0;
+    color: #011a3d;
+  }
+}
+
+@layer utilities {
+  .perspective {
+    perspective: 1200px;
+  }
+
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+
+  .backface-hidden {
+    backface-visibility: hidden;
+  }
+
+  .text-gradient {
+    background-image: linear-gradient(
+      100deg,
+      #7fd6f2 0%,
+      #1fb0e0 45%,
+      #ff9d4d 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Chão em perspetiva (efeito 3D nos cabeçalhos) */
+  .grid-floor {
+    background-image:
+      linear-gradient(rgba(120, 170, 255, 0.35) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(120, 170, 255, 0.35) 1px, transparent 1px);
+    background-size: 64px 64px;
+    transform: perspective(500px) rotateX(62deg);
+    transform-origin: 50% 100%;
+    mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+    -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+  }
+
+  /* Campo de estrelas em CSS */
+  .stars {
+    background-image:
+      radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent),
+      radial-gradient(1px 1px at 90px 120px, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 160px 60px, #ffd9b0, transparent),
+      radial-gradient(1px 1px at 230px 180px, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 300px 90px, #bcd6ff, transparent),
+      radial-gradient(1px 1px at 60px 220px, #fff, transparent);
+    background-size: 340px 260px;
+    opacity: 0.55;
+  }
+
+  .noise::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
