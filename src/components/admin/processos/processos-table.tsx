@@ -140,7 +140,7 @@ export function ProcessosTable({
           <ResponsavelFilter
             users={users}
             resp={resp}
-            params={{ q, estado, resp }}
+            params={{ q, estado }}
           />
         )}
         {canEdit && (

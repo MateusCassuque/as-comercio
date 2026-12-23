@@ -11,6 +11,7 @@ import {
   UserX,
   Users,
   Wallet,
+  type LucideIcon,
 } from "lucide-react";
 
 import { KpiCard } from "@/components/admin/dashboard/kpi-card";
@@ -1098,7 +1099,7 @@ function AlertaCard({
   href,
   ativo,
 }: {
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: LucideIcon;
   titulo: string;
   valor: number;
   texto: string;

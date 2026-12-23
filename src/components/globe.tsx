@@ -141,6 +141,7 @@ export function Globe({ className = "" }: { className?: string }) {
 
     const renderer = criarRenderer();
     if (!renderer) return; // Sem WebGL: o fundo em CSS do hero continua visível.
+    const rendererAtivo = renderer;
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setClearColor(0x000000, 0);
@@ -509,7 +510,7 @@ export function Globe({ className = "" }: { className?: string }) {
         el.style.opacity = visivel ? "1" : "0";
       });
 
-      renderer.render(scene, camera);
+      rendererAtivo.render(scene, camera);
     }
 
     ajustar();
